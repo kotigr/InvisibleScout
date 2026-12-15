@@ -30,8 +30,11 @@ public final class SettingsScreen extends Screen {
         int y = top();
         ModConfig config = ModConfig.INSTANCE;
 
-        context.fill(x, y, x + PANEL_WIDTH, y + PANEL_HEIGHT, 0xEE101722);
-        context.fill(x, y, x + PANEL_WIDTH, y + 2, 0xFF55DD77);
+        // Thin light rim and inset surface give the settings panel soft rounded corners.
+        fillRounded(context, x, y, PANEL_WIDTH, PANEL_HEIGHT, 0x557F91A5, 12);
+        fillRounded(context, x + 1, y + 1, PANEL_WIDTH - 2, PANEL_HEIGHT - 2, 0xEE101722, 11);
+        fillRounded(context, x + 9, y + 1, PANEL_WIDTH - 18, 3, 0xFF55DD77, 2);
+
         context.drawCenteredTextWithShadow(textRenderer, Text.literal("INVISIBLE SCOUT"), width / 2, y + 10, 0xFFFFFFFF);
         context.drawCenteredTextWithShadow(textRenderer, Text.literal("Настройки клиента"), width / 2, y + 25, 0xFF9FB2C8);
 
@@ -48,7 +51,8 @@ public final class SettingsScreen extends Screen {
         drawSlider(context, y + 264, "Зелёный", config.green() / 255.0F, Integer.toString(config.green()));
         drawSlider(context, y + 290, "Синий", config.blue() / 255.0F, Integer.toString(config.blue()));
 
-        context.fill(x + 24, y + 317, x + PANEL_WIDTH - 24, y + 330, 0xFF000000 | config.highlightColor);
+        fillRounded(context, x + 24, y + 317, PANEL_WIDTH - 48, 13,
+                0xFF000000 | config.highlightColor, 6);
         context.drawCenteredTextWithShadow(textRenderer,
                 Text.literal(String.format("Цвет подсветки: #%06X", config.highlightColor & 0xFFFFFF)),
                 width / 2, y + 335, 0xFFE7EDF5);
@@ -57,15 +61,49 @@ public final class SettingsScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
     }
 
+    /**
+     * Draws a rounded rectangle using horizontal scan lines.
+     * This keeps the GUI compatible with DrawContext and needs no texture assets.
+     */
+    private void fillRounded(DrawContext context, int x, int y, int width, int height, int color, int radius) {
+        int r = Math.max(0, Math.min(radius, Math.min(width, height) / 2));
+        if (r == 0) {
+            context.fill(x, y, x + width, y + height, color);
+            return;
+        }
+
+        for (int row = 0; row < height; row++) {
+            double distanceFromCorner;
+            if (row < r) {
+                distanceFromCorner = r - row - 0.5;
+            } else if (row >= height - r) {
+                distanceFromCorner = row - (height - r) + 0.5;
+            } else {
+                distanceFromCorner = -1.0;
+            }
+
+            int inset = 0;
+            if (distanceFromCorner >= 0.0) {
+                double inside = Math.sqrt(Math.max(0.0, (double) r * r - distanceFromCorner * distanceFromCorner));
+                inset = (int) Math.ceil(r - inside);
+            }
+
+            if (x + inset < x + width - inset) {
+                context.fill(x + inset, y + row, x + width - inset, y + row + 1, color);
+            }
+        }
+    }
+
     private String onOff(boolean enabled) {
         return enabled ? "ВКЛ" : "ВЫКЛ";
     }
 
     private void drawButton(DrawContext context, int y, String label, boolean enabled) {
         int x = width / 2 - 106;
-        int color = enabled ? 0xFF244634 : 0xFF343B46;
-        context.fill(x, y, x + 212, y + 19, color);
-        context.fill(x, y, x + 212, y + 1, enabled ? 0xFF63D889 : 0xFF657080);
+        int baseColor = enabled ? 0xFF244634 : 0xFF343B46;
+        fillRounded(context, x, y, 212, 19, 0x557F91A5, 8);
+        fillRounded(context, x + 1, y + 1, 210, 17, baseColor, 7);
+        fillRounded(context, x + 7, y + 1, 198, 1, enabled ? 0x8063D889 : 0x70657080, 1);
         context.drawCenteredTextWithShadow(textRenderer, Text.literal(label), width / 2, y + 5, 0xFFFFFFFF);
     }
 
@@ -74,10 +112,13 @@ public final class SettingsScreen extends Screen {
         context.drawTextWithShadow(textRenderer, Text.literal(label), x, y, 0xFFE7EDF5);
         context.drawTextWithShadow(textRenderer, Text.literal(displayValue), x + 178, y, 0xFF9FB2C8);
         int trackY = y + 15;
-        context.fill(x, trackY, x + 200, trackY + 5, 0xFF414B58);
+        fillRounded(context, x, trackY, 200, 5, 0xFF414B58, 3);
+
         int thumbX = x + Math.round(200 * clamp01(value));
-        context.fill(x, trackY - 2, thumbX, trackY + 7, 0xFF55DD77);
-        context.fill(thumbX - 3, trackY - 4, thumbX + 3, trackY + 9, 0xFFFFFFFF);
+        if (thumbX > x) {
+            fillRounded(context, x, trackY, thumbX - x, 5, 0xFF55DD77, 3);
+        }
+        fillRounded(context, thumbX - 4, trackY - 4, 8, 13, 0xFFFFFFFF, 4);
     }
 
     private float clamp01(float value) {
