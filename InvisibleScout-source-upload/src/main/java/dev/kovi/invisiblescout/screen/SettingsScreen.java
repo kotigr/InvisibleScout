@@ -8,7 +8,7 @@ import net.minecraft.text.Text;
 
 public final class SettingsScreen extends Screen {
     private static final int PANEL_WIDTH = 260;
-    private static final int PANEL_HEIGHT = 340;
+    private static final int PANEL_HEIGHT = 380;
     private int draggingSlider = -1;
 
     public SettingsScreen() {
@@ -40,16 +40,19 @@ public final class SettingsScreen extends Screen {
         drawButton(context, y + 98, "Цветная подсветка: " + onOff(config.highlightEnabled), config.highlightEnabled);
         drawButton(context, y + 124, "HUD: " + onOff(config.showHud), config.showHud);
 
-        drawSlider(context, y + 160, 1, "Прозрачность модели", config.opacity, String.format("%.0f%%", config.opacity * 100.0F));
-        drawSlider(context, y + 199, 2, "Красный", config.red() / 255.0F, Integer.toString(config.red()));
-        drawSlider(context, y + 225, 3, "Зелёный", config.green() / 255.0F, Integer.toString(config.green()));
-        drawSlider(context, y + 251, 4, "Синий", config.blue() / 255.0F, Integer.toString(config.blue()));
+        drawSlider(context, y + 160, "Прозрачность других игроков", config.opacity,
+                String.format("%.0f%%", config.opacity * 100.0F));
+        drawSlider(context, y + 199, "Моя прозрачность", config.selfOpacity,
+                String.format("%.0f%%", config.selfOpacity * 100.0F));
+        drawSlider(context, y + 238, "Красный", config.red() / 255.0F, Integer.toString(config.red()));
+        drawSlider(context, y + 264, "Зелёный", config.green() / 255.0F, Integer.toString(config.green()));
+        drawSlider(context, y + 290, "Синий", config.blue() / 255.0F, Integer.toString(config.blue()));
 
-        context.fill(x + 24, y + 278, x + PANEL_WIDTH - 24, y + 291, 0xFF000000 | config.highlightColor);
+        context.fill(x + 24, y + 317, x + PANEL_WIDTH - 24, y + 330, 0xFF000000 | config.highlightColor);
         context.drawCenteredTextWithShadow(textRenderer,
                 Text.literal(String.format("Цвет подсветки: #%06X", config.highlightColor & 0xFFFFFF)),
-                width / 2, y + 296, 0xFFE7EDF5);
-        drawButton(context, y + 314, "Готово", true);
+                width / 2, y + 335, 0xFFE7EDF5);
+        drawButton(context, y + 354, "Готово", true);
 
         super.render(context, mouseX, mouseY, delta);
     }
@@ -66,7 +69,7 @@ public final class SettingsScreen extends Screen {
         context.drawCenteredTextWithShadow(textRenderer, Text.literal(label), width / 2, y + 5, 0xFFFFFFFF);
     }
 
-    private void drawSlider(DrawContext context, int y, int id, String label, float value, String displayValue) {
+    private void drawSlider(DrawContext context, int y, String label, float value, String displayValue) {
         int x = width / 2 - 100;
         context.drawTextWithShadow(textRenderer, Text.literal(label), x, y, 0xFFE7EDF5);
         context.drawTextWithShadow(textRenderer, Text.literal(displayValue), x + 178, y, 0xFF9FB2C8);
@@ -91,9 +94,10 @@ public final class SettingsScreen extends Screen {
         ModConfig config = ModConfig.INSTANCE;
         switch (draggingSlider) {
             case 1 -> config.opacity = 0.10F + value * 0.90F;
-            case 2 -> config.setRgb(Math.round(value * 255), config.green(), config.blue());
-            case 3 -> config.setRgb(config.red(), Math.round(value * 255), config.blue());
-            case 4 -> config.setRgb(config.red(), config.green(), Math.round(value * 255));
+            case 2 -> config.selfOpacity = value;
+            case 3 -> config.setRgb(Math.round(value * 255), config.green(), config.blue());
+            case 4 -> config.setRgb(config.red(), Math.round(value * 255), config.blue());
+            case 5 -> config.setRgb(config.red(), config.green(), Math.round(value * 255));
             default -> {
                 return;
             }
@@ -131,7 +135,7 @@ public final class SettingsScreen extends Screen {
             ModConfig.save();
             return true;
         }
-        if (isInside(mouseX, mouseY, x, y + 314, 212, 19)) {
+        if (isInside(mouseX, mouseY, x, y + 354, 212, 19)) {
             ModConfig.save();
             this.client.setScreen(null);
             return true;
@@ -142,10 +146,12 @@ public final class SettingsScreen extends Screen {
             draggingSlider = 1;
         } else if (isInside(mouseX, mouseY, trackX - 4, y + 210, 208, 12)) {
             draggingSlider = 2;
-        } else if (isInside(mouseX, mouseY, trackX - 4, y + 236, 208, 12)) {
+        } else if (isInside(mouseX, mouseY, trackX - 4, y + 249, 208, 12)) {
             draggingSlider = 3;
-        } else if (isInside(mouseX, mouseY, trackX - 4, y + 262, 208, 12)) {
+        } else if (isInside(mouseX, mouseY, trackX - 4, y + 275, 208, 12)) {
             draggingSlider = 4;
+        } else if (isInside(mouseX, mouseY, trackX - 4, y + 301, 208, 12)) {
+            draggingSlider = 5;
         }
 
         if (draggingSlider != -1) {
