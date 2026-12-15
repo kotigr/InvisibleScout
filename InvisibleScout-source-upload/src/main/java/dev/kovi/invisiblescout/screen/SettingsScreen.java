@@ -7,9 +7,15 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
 public final class SettingsScreen extends Screen {
-    private static final int PANEL_WIDTH = 260;
-    private static final int PANEL_HEIGHT = 380;
+    private static final int PANEL_WIDTH = 420;
+    private static final int PANEL_HEIGHT = 440;
+    private static final int CARD_WIDTH = 186;
+    private static final int CARD_HEIGHT = 38;
+
+    private final float[] cardHover = new float[4];
+    private final float[] sliderHover = new float[5];
     private int draggingSlider = -1;
+    private long lastFrameNanos = System.nanoTime();
 
     public SettingsScreen() {
         super(Text.literal("Invisible Scout — настройки"));
@@ -26,45 +32,172 @@ public final class SettingsScreen extends Screen {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         renderBackground(context, mouseX, mouseY, delta);
+        updateAnimations(mouseX, mouseY);
+
         int x = left();
         int y = top();
         ModConfig config = ModConfig.INSTANCE;
 
-        // Thin light rim and inset surface give the settings panel soft rounded corners.
-        fillRounded(context, x, y, PANEL_WIDTH, PANEL_HEIGHT, 0x557F91A5, 12);
-        fillRounded(context, x + 1, y + 1, PANEL_WIDTH - 2, PANEL_HEIGHT - 2, 0xEE101722, 11);
-        fillRounded(context, x + 9, y + 1, PANEL_WIDTH - 18, 3, 0xFF55DD77, 2);
+        // Fluent-style acrylic panel with a cool glass rim and soft inner surface.
+        fillRounded(context, x - 1, y - 1, PANEL_WIDTH + 2, PANEL_HEIGHT + 2, 0x667F9BB4, 17);
+        fillRounded(context, x, y, PANEL_WIDTH, PANEL_HEIGHT, 0xEE111A25, 16);
+        fillRounded(context, x + 2, y + 2, PANEL_WIDTH - 4, PANEL_HEIGHT - 4, 0x351F3448, 14);
+        fillRounded(context, x + 18, y + 1, PANEL_WIDTH - 36, 2, 0x557CE7B0, 1);
 
-        context.drawCenteredTextWithShadow(textRenderer, Text.literal("INVISIBLE SCOUT"), width / 2, y + 10, 0xFFFFFFFF);
-        context.drawCenteredTextWithShadow(textRenderer, Text.literal("Настройки клиента"), width / 2, y + 25, 0xFF9FB2C8);
+        // Header
+        fillRounded(context, x + 20, y + 16, 36, 36, 0xFF244C40, 11);
+        fillRounded(context, x + 21, y + 17, 34, 34, 0xFF2D7055, 10);
+        context.drawCenteredTextWithShadow(textRenderer, Text.literal("IS"), x + 38, y + 28, 0xFFE9FFF2);
+        context.drawTextWithShadow(textRenderer, Text.literal("INVISIBLE SCOUT"), x + 68, y + 17, 0xFFF2F6FB);
+        context.drawText(textRenderer, Text.literal("Настройки клиента"), x + 68, y + 34, 0xFF9EADBD, false);
 
-        drawButton(context, y + 46, "Мод: " + onOff(config.enabled), config.enabled);
-        drawButton(context, y + 72, "Показывать модель: " + onOff(config.showModel), config.showModel);
-        drawButton(context, y + 98, "Цветная подсветка: " + onOff(config.highlightEnabled), config.highlightEnabled);
-        drawButton(context, y + 124, "HUD: " + onOff(config.showHud), config.showHud);
+        String status = config.enabled ? "АКТИВЕН" : "ВЫКЛЮЧЕН";
+        int statusWidth = textRenderer.getWidth(status);
+        int statusX = x + PANEL_WIDTH - statusWidth - 46;
+        fillRounded(context, statusX - 10, y + 22, statusWidth + 22, 20,
+                config.enabled ? 0x5538C987 : 0x55D46A6A, 10);
+        fillRounded(context, statusX - 3, y + 29, 5, 5,
+                config.enabled ? 0xFF75E6A2 : 0xFFFF9999, 3);
+        context.drawTextWithShadow(textRenderer, Text.literal(status), statusX + 6, y + 27,
+                config.enabled ? 0xFF9AF0B8 : 0xFFFFB2B2);
 
-        drawSlider(context, y + 160, "Прозрачность других игроков", config.opacity,
-                String.format("%.0f%%", config.opacity * 100.0F));
-        drawSlider(context, y + 199, "Моя прозрачность", config.selfOpacity,
-                String.format("%.0f%%", config.selfOpacity * 100.0F));
-        drawSlider(context, y + 238, "Красный", config.red() / 255.0F, Integer.toString(config.red()));
-        drawSlider(context, y + 264, "Зелёный", config.green() / 255.0F, Integer.toString(config.green()));
-        drawSlider(context, y + 290, "Синий", config.blue() / 255.0F, Integer.toString(config.blue()));
+        drawDivider(context, x + 18, y + 64, PANEL_WIDTH - 36);
 
-        fillRounded(context, x + 24, y + 317, PANEL_WIDTH - 48, 13,
-                0xFF000000 | config.highlightColor, 6);
+        // Main switches
+        drawSectionTitle(context, x + 20, y + 76, "ОСНОВНЫЕ ПАРАМЕТРЫ", "01");
+        drawToggleCard(context, 0, x + 18, y + 95, "Мод", config.enabled);
+        drawToggleCard(context, 1, x + 216, y + 95, "Показывать модель", config.showModel);
+        drawToggleCard(context, 2, x + 18, y + 139, "Цветная подсветка", config.highlightEnabled);
+        drawToggleCard(context, 3, x + 216, y + 139, "HUD", config.showHud);
+
+        drawDivider(context, x + 18, y + 185, PANEL_WIDTH - 36);
+
+        // Opacity controls
+        drawSectionTitle(context, x + 20, y + 197, "ПРОЗРАЧНОСТЬ", "02");
+        drawSlider(context, 0, x + 22, y + 218, PANEL_WIDTH - 44,
+                "Другие игроки", config.opacity, String.format("%.0f%%", config.opacity * 100.0F), 0xFF74DFA1);
+        drawSlider(context, 1, x + 22, y + 258, PANEL_WIDTH - 44,
+                "Мой персонаж", config.selfOpacity, String.format("%.0f%%", config.selfOpacity * 100.0F), 0xFF74B9F2);
+
+        drawDivider(context, x + 18, y + 291, PANEL_WIDTH - 36);
+
+        // RGB controls and live preview
+        drawSectionTitle(context, x + 20, y + 302, "ЦВЕТ ПОДСВЕТКИ", "03");
+        drawRgbSlider(context, 2, x + 22, y + 324, "R", config.red(), 0xFFF07878);
+        drawRgbSlider(context, 3, x + 22, y + 346, "G", config.green(), 0xFF75D99A);
+        drawRgbSlider(context, 4, x + 22, y + 368, "B", config.blue(), 0xFF78B8F0);
+
+        fillRounded(context, x + 365, y + 318, 34, 60, 0x668DA1B5, 9);
+        fillRounded(context, x + 367, y + 320, 30, 56, 0xFF000000 | config.highlightColor, 7);
         context.drawCenteredTextWithShadow(textRenderer,
-                Text.literal(String.format("Цвет подсветки: #%06X", config.highlightColor & 0xFFFFFF)),
-                width / 2, y + 335, 0xFFE7EDF5);
-        drawButton(context, y + 354, "Готово", true);
+                Text.literal(String.format("#%06X", config.highlightColor & 0xFFFFFF)),
+                x + 382, y + 382, 0xFFB8C6D5);
+
+        drawDivider(context, x + 18, y + 403, PANEL_WIDTH - 36);
+        drawFooterButton(context, x + 20, y + 411, PANEL_WIDTH - 40, 22,
+                mouseX, mouseY);
 
         super.render(context, mouseX, mouseY, delta);
     }
 
-    /**
-     * Draws a rounded rectangle using horizontal scan lines.
-     * This keeps the GUI compatible with DrawContext and needs no texture assets.
-     */
+    private void updateAnimations(int mouseX, int mouseY) {
+        long now = System.nanoTime();
+        float seconds = Math.min(0.05F, Math.max(0.0F, (now - lastFrameNanos) / 1_000_000_000.0F));
+        lastFrameNanos = now;
+        float amount = 1.0F - (float) Math.exp(-seconds * 15.0F);
+
+        int x = left();
+        int y = top();
+        for (int i = 0; i < cardHover.length; i++) {
+            int cardX = x + (i % 2 == 0 ? 18 : 216);
+            int cardY = y + (i < 2 ? 95 : 139);
+            float target = isInside(mouseX, mouseY, cardX, cardY, CARD_WIDTH, CARD_HEIGHT) ? 1.0F : 0.0F;
+            cardHover[i] += (target - cardHover[i]) * amount;
+        }
+
+        int[] sliderY = {y + 218, y + 258, y + 324, y + 346, y + 368};
+        int[] sliderX = {x + 22, x + 22, x + 54, x + 54, x + 54};
+        int[] sliderW = {PANEL_WIDTH - 44, PANEL_WIDTH - 44, 265, 265, 265};
+        for (int i = 0; i < sliderHover.length; i++) {
+            float target = isInside(mouseX, mouseY, sliderX[i], sliderY[i] - 3, sliderW[i], 20) ? 1.0F : 0.0F;
+            sliderHover[i] += (target - sliderHover[i]) * amount;
+        }
+    }
+
+    private void drawSectionTitle(DrawContext context, int x, int y, String title, String number) {
+        context.drawTextWithShadow(textRenderer, Text.literal(title), x, y, 0xFFDAE4EE);
+        context.drawText(textRenderer, Text.literal(number), x + PANEL_WIDTH - 60, y, 0xFF6F8296, false);
+    }
+
+    private void drawDivider(DrawContext context, int x, int y, int width) {
+        fillRounded(context, x, y, width, 1, 0x35D6E4F2, 1);
+    }
+
+    private void drawToggleCard(DrawContext context, int id, int x, int y, String label, boolean enabled) {
+        float hover = cardHover[id];
+        int border = lerpColor(0x55788DA3, 0xAA80DDB0, hover);
+        int base = enabled ? 0xE5223B35 : 0xE51C2936;
+        int fill = lerpColor(base, enabled ? 0xF02D5145 : 0xF02B3A4B, hover);
+        fillRounded(context, x, y, CARD_WIDTH, CARD_HEIGHT, border, 10);
+        fillRounded(context, x + 1, y + 1, CARD_WIDTH - 2, CARD_HEIGHT - 2, fill, 9);
+        context.drawTextWithShadow(textRenderer, Text.literal(label), x + 12, y + 14, 0xFFE8EFF6);
+
+        int switchX = x + CARD_WIDTH - 43;
+        int switchY = y + 11;
+        fillRounded(context, switchX, switchY, 32, 16,
+                enabled ? lerpColor(0xFF337F5A, 0xFF4BB982, hover) : 0xFF3B4857, 8);
+        int knobX = enabled ? switchX + 18 : switchX + 3;
+        fillRounded(context, knobX, switchY + 3, 10, 10, 0xFFF4F8FC, 5);
+    }
+
+    private void drawSlider(DrawContext context, int id, int x, int y, int width,
+                            String label, float value, String displayValue, int accent) {
+        float hover = sliderHover[id];
+        context.drawTextWithShadow(textRenderer, Text.literal(label), x, y, 0xFFE0E8F0);
+        int valueWidth = textRenderer.getWidth(displayValue);
+        context.drawTextWithShadow(textRenderer, Text.literal(displayValue),
+                x + width - valueWidth, y, 0xFFB4C4D4);
+
+        int trackY = y + 16;
+        int trackWidth = width;
+        fillRounded(context, x, trackY, trackWidth, 5, lerpColor(0xFF394653, 0xFF536477, hover), 3);
+        int thumbX = x + Math.round(trackWidth * clamp01(value));
+        if (thumbX > x + 2) {
+            fillRounded(context, x, trackY, thumbX - x, 5, accent, 3);
+        }
+        int thumbSize = Math.round(8 + hover * 2);
+        fillRounded(context, thumbX - thumbSize / 2, trackY - (thumbSize - 5) / 2,
+                thumbSize, thumbSize, 0xFFF0F5FA, thumbSize / 2);
+    }
+
+    private void drawRgbSlider(DrawContext context, int id, int x, int y,
+                               String channel, int value, int accent) {
+        float hover = sliderHover[id];
+        context.drawTextWithShadow(textRenderer, Text.literal(channel), x + 1, y + 2, accent);
+        int trackX = x + 32;
+        int trackWidth = 265;
+        fillRounded(context, trackX, y + 7, trackWidth, 5,
+                lerpColor(0xFF394653, 0xFF536477, hover), 3);
+        int thumbX = trackX + Math.round(trackWidth * value / 255.0F);
+        if (thumbX > trackX + 2) {
+            fillRounded(context, trackX, y + 7, thumbX - trackX, 5, accent, 3);
+        }
+        fillRounded(context, thumbX - 4, y + 3, 8, 13, 0xFFEAF1F8, 4);
+        String display = Integer.toString(value);
+        int valueWidth = textRenderer.getWidth(display);
+        context.drawText(textRenderer, Text.literal(display), x + 310 - valueWidth, y + 2, 0xFFB4C4D4, false);
+    }
+
+    private void drawFooterButton(DrawContext context, int x, int y, int width, int height,
+                                  int mouseX, int mouseY) {
+        boolean hovered = isInside(mouseX, mouseY, x, y, width, height);
+        int border = hovered ? 0xAA8FE6B5 : 0x665D9C7D;
+        int fill = hovered ? 0xFF326D50 : 0xFF28553F;
+        fillRounded(context, x, y, width, height, border, 10);
+        fillRounded(context, x + 1, y + 1, width - 2, height - 2, fill, 9);
+        context.drawCenteredTextWithShadow(textRenderer, Text.literal("Готово"), x + width / 2, y + 7, 0xFFF4FFF8);
+    }
+
     private void fillRounded(DrawContext context, int x, int y, int width, int height, int color, int radius) {
         int r = Math.max(0, Math.min(radius, Math.min(width, height) / 2));
         if (r == 0) {
@@ -73,18 +206,18 @@ public final class SettingsScreen extends Screen {
         }
 
         for (int row = 0; row < height; row++) {
-            double distanceFromCorner;
+            double distance;
             if (row < r) {
-                distanceFromCorner = r - row - 0.5;
+                distance = r - row - 0.5;
             } else if (row >= height - r) {
-                distanceFromCorner = row - (height - r) + 0.5;
+                distance = row - (height - r) + 0.5;
             } else {
-                distanceFromCorner = -1.0;
+                distance = -1.0;
             }
 
             int inset = 0;
-            if (distanceFromCorner >= 0.0) {
-                double inside = Math.sqrt(Math.max(0.0, (double) r * r - distanceFromCorner * distanceFromCorner));
+            if (distance >= 0.0) {
+                double inside = Math.sqrt(Math.max(0.0, (double) r * r - distance * distance));
                 inset = (int) Math.ceil(r - inside);
             }
 
@@ -94,31 +227,13 @@ public final class SettingsScreen extends Screen {
         }
     }
 
-    private String onOff(boolean enabled) {
-        return enabled ? "ВКЛ" : "ВЫКЛ";
-    }
-
-    private void drawButton(DrawContext context, int y, String label, boolean enabled) {
-        int x = width / 2 - 106;
-        int baseColor = enabled ? 0xFF244634 : 0xFF343B46;
-        fillRounded(context, x, y, 212, 19, 0x557F91A5, 8);
-        fillRounded(context, x + 1, y + 1, 210, 17, baseColor, 7);
-        fillRounded(context, x + 7, y + 1, 198, 1, enabled ? 0x8063D889 : 0x70657080, 1);
-        context.drawCenteredTextWithShadow(textRenderer, Text.literal(label), width / 2, y + 5, 0xFFFFFFFF);
-    }
-
-    private void drawSlider(DrawContext context, int y, String label, float value, String displayValue) {
-        int x = width / 2 - 100;
-        context.drawTextWithShadow(textRenderer, Text.literal(label), x, y, 0xFFE7EDF5);
-        context.drawTextWithShadow(textRenderer, Text.literal(displayValue), x + 178, y, 0xFF9FB2C8);
-        int trackY = y + 15;
-        fillRounded(context, x, trackY, 200, 5, 0xFF414B58, 3);
-
-        int thumbX = x + Math.round(200 * clamp01(value));
-        if (thumbX > x) {
-            fillRounded(context, x, trackY, thumbX - x, 5, 0xFF55DD77, 3);
-        }
-        fillRounded(context, thumbX - 4, trackY - 4, 8, 13, 0xFFFFFFFF, 4);
+    private int lerpColor(int from, int to, float amount) {
+        float t = clamp01(amount);
+        int a = Math.round(((from >>> 24) & 0xFF) * (1.0F - t) + ((to >>> 24) & 0xFF) * t);
+        int r = Math.round(((from >>> 16) & 0xFF) * (1.0F - t) + ((to >>> 16) & 0xFF) * t);
+        int g = Math.round(((from >>> 8) & 0xFF) * (1.0F - t) + ((to >>> 8) & 0xFF) * t);
+        int b = Math.round((from & 0xFF) * (1.0F - t) + (to & 0xFF) * t);
+        return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
     private float clamp01(float value) {
@@ -129,10 +244,25 @@ public final class SettingsScreen extends Screen {
         return mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
     }
 
+    private boolean isSliderHovered(double mouseX, double mouseY, int x, int y, int width) {
+        return isInside(mouseX, mouseY, x, y - 4, width, 22);
+    }
+
     private void updateSlider(double mouseX) {
-        int trackX = width / 2 - 100;
-        float value = clamp01((float) ((mouseX - trackX) / 200.0));
         ModConfig config = ModConfig.INSTANCE;
+        int x;
+        int width;
+        float value;
+
+        if (draggingSlider <= 2) {
+            x = left() + 22;
+            width = PANEL_WIDTH - 44;
+        } else {
+            x = left() + 54;
+            width = 265;
+        }
+
+        value = clamp01((float) ((mouseX - x) / width));
         switch (draggingSlider) {
             case 1 -> config.opacity = 0.10F + value * 0.90F;
             case 2 -> config.selfOpacity = value;
@@ -153,45 +283,40 @@ public final class SettingsScreen extends Screen {
             return super.mouseClicked(click, doubled);
         }
 
-        int x = width / 2 - 106;
+        int x = left();
         int y = top();
         ModConfig config = ModConfig.INSTANCE;
-        if (isInside(mouseX, mouseY, x, y + 46, 212, 19)) {
+
+        if (isInside(mouseX, mouseY, x + 18, y + 95, CARD_WIDTH, CARD_HEIGHT)) {
             config.enabled = !config.enabled;
             ModConfig.save();
             return true;
         }
-        if (isInside(mouseX, mouseY, x, y + 72, 212, 19)) {
+        if (isInside(mouseX, mouseY, x + 216, y + 95, CARD_WIDTH, CARD_HEIGHT)) {
             config.showModel = !config.showModel;
             ModConfig.save();
             return true;
         }
-        if (isInside(mouseX, mouseY, x, y + 98, 212, 19)) {
+        if (isInside(mouseX, mouseY, x + 18, y + 139, CARD_WIDTH, CARD_HEIGHT)) {
             config.highlightEnabled = !config.highlightEnabled;
             ModConfig.save();
             return true;
         }
-        if (isInside(mouseX, mouseY, x, y + 124, 212, 19)) {
+        if (isInside(mouseX, mouseY, x + 216, y + 139, CARD_WIDTH, CARD_HEIGHT)) {
             config.showHud = !config.showHud;
             ModConfig.save();
             return true;
         }
-        if (isInside(mouseX, mouseY, x, y + 354, 212, 19)) {
-            ModConfig.save();
-            this.client.setScreen(null);
-            return true;
-        }
 
-        int trackX = width / 2 - 100;
-        if (isInside(mouseX, mouseY, trackX - 4, y + 171, 208, 12)) {
+        if (isSliderHovered(mouseX, mouseY, x + 22, y + 218, PANEL_WIDTH - 44)) {
             draggingSlider = 1;
-        } else if (isInside(mouseX, mouseY, trackX - 4, y + 210, 208, 12)) {
+        } else if (isSliderHovered(mouseX, mouseY, x + 22, y + 258, PANEL_WIDTH - 44)) {
             draggingSlider = 2;
-        } else if (isInside(mouseX, mouseY, trackX - 4, y + 249, 208, 12)) {
+        } else if (isSliderHovered(mouseX, mouseY, x + 54, y + 324, 265)) {
             draggingSlider = 3;
-        } else if (isInside(mouseX, mouseY, trackX - 4, y + 275, 208, 12)) {
+        } else if (isSliderHovered(mouseX, mouseY, x + 54, y + 346, 265)) {
             draggingSlider = 4;
-        } else if (isInside(mouseX, mouseY, trackX - 4, y + 301, 208, 12)) {
+        } else if (isSliderHovered(mouseX, mouseY, x + 54, y + 368, 265)) {
             draggingSlider = 5;
         }
 
@@ -199,6 +324,13 @@ public final class SettingsScreen extends Screen {
             updateSlider(mouseX);
             return true;
         }
+
+        if (isInside(mouseX, mouseY, x + 20, y + 411, PANEL_WIDTH - 40, 22)) {
+            ModConfig.save();
+            this.client.setScreen(null);
+            return true;
+        }
+
         return super.mouseClicked(click, doubled);
     }
 
