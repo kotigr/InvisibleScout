@@ -26,20 +26,20 @@ jobs:
           java-version: '21'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Make Gradle wrapper executable
-        run: chmod +x gradlew
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.6.1'
 
       - name: Build mod
-        run: ./gradlew build
+        working-directory: ./InvisibleScout-source-upload
+        run: gradle build --no-daemon
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: InvisibleScout-JAR
           path: |
-            build/libs/*.jar
-            !build/libs/*-sources.jar
+            InvisibleScout-source-upload/build/libs/*.jar
+            !InvisibleScout-source-upload/build/libs/*-sources.jar
           if-no-files-found: error
           retention-days: 14
