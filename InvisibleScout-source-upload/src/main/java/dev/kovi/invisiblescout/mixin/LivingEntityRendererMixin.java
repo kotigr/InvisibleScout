@@ -36,7 +36,12 @@ public abstract class LivingEntityRendererMixin {
     private void invisiblescout$applyOpacity(LivingEntityRenderState state, CallbackInfoReturnable<Integer> cir) {
         if (state instanceof PlayerEntityRenderState
                 && ((TrackedPlayerRenderState) state).invisiblescout$isTracked()) {
-            int alpha = Math.round(ModConfig.INSTANCE.opacity * 255.0F);
+            TrackedPlayerRenderState trackedState = (TrackedPlayerRenderState) state;
+            ModConfig config = ModConfig.INSTANCE;
+            float opacity = trackedState.invisiblescout$isLocalPlayer()
+                    ? config.selfOpacity
+                    : config.opacity;
+            int alpha = Math.round(opacity * 255.0F);
             // White tint keeps the player's original skin colours; alpha controls transparency.
             cir.setReturnValue((alpha << 24) | 0x00FFFFFF);
         }
