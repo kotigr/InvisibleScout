@@ -22,6 +22,7 @@ public final class ModConfig {
     public boolean highlightEnabled = true;
     public boolean showHud = true;
     public float opacity = 0.62F;
+    public float selfOpacity = 1.0F;
     public int highlightColor = 0x55FF55;
 
     private void sanitize() {
@@ -29,6 +30,11 @@ public final class ModConfig {
             opacity = 0.62F;
         }
         opacity = Math.max(0.10F, Math.min(1.0F, opacity));
+
+        if (Float.isNaN(selfOpacity) || Float.isInfinite(selfOpacity)) {
+            selfOpacity = 1.0F;
+        }
+        selfOpacity = Math.max(0.0F, Math.min(1.0F, selfOpacity));
         highlightColor &= 0xFFFFFF;
     }
 
