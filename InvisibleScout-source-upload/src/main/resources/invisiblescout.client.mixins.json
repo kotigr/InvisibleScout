@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.kovi.invisiblescout.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "PlayerEntityRenderStateMixin",
+    "PlayerEntityRendererMixin",
+    "LivingEntityRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
