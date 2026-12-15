@@ -1,6 +1,7 @@
 package dev.kovi.invisiblescout.screen;
 
 import dev.kovi.invisiblescout.config.ModConfig;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
@@ -100,9 +101,11 @@ public final class SettingsScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button != 0) {
-            return super.mouseClicked(mouseX, mouseY, button);
+    public boolean mouseClicked(Click click, boolean doubled) {
+        double mouseX = click.x();
+        double mouseY = click.y();
+        if (click.button() != 0) {
+            return super.mouseClicked(click, doubled);
         }
 
         int x = width / 2 - 106;
@@ -130,7 +133,7 @@ public final class SettingsScreen extends Screen {
         }
         if (isInside(mouseX, mouseY, x, y + 314, 212, 19)) {
             ModConfig.save();
-            client.setScreen(null);
+            this.client.setScreen(null);
             return true;
         }
 
@@ -149,26 +152,26 @@ public final class SettingsScreen extends Screen {
             updateSlider(mouseX);
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(click, doubled);
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        if (button == 0 && draggingSlider != -1) {
-            updateSlider(mouseX);
+    public boolean mouseDragged(Click click, double offsetX, double offsetY) {
+        if (click.button() == 0 && draggingSlider != -1) {
+            updateSlider(click.x());
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+        return super.mouseDragged(click, offsetX, offsetY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == 0 && draggingSlider != -1) {
+    public boolean mouseReleased(Click click) {
+        if (click.button() == 0 && draggingSlider != -1) {
             draggingSlider = -1;
             ModConfig.save();
             return true;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(click);
     }
 
     @Override
