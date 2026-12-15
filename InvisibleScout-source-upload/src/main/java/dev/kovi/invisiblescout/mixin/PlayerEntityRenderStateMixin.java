@@ -10,6 +10,9 @@ public abstract class PlayerEntityRenderStateMixin implements TrackedPlayerRende
     @Unique
     private boolean invisiblescout$tracked;
 
+    @Unique
+    private boolean invisiblescout$localPlayer;
+
     @Override
     public void invisiblescout$setTracked(boolean tracked) {
         this.invisiblescout$tracked = tracked;
@@ -18,5 +21,15 @@ public abstract class PlayerEntityRenderStateMixin implements TrackedPlayerRende
     @Override
     public boolean invisiblescout$isTracked() {
         return this.invisiblescout$tracked;
+    }
+
+    @Override
+    public void invisiblescout$setLocalPlayer(boolean localPlayer) {
+        this.invisiblescout$localPlayer = localPlayer;
+    }
+
+    @Override
+    public boolean invisiblescout$isLocalPlayer() {
+        return this.invisiblescout$localPlayer;
     }
 }
