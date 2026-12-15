@@ -16,6 +16,9 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public final class InvisibleScoutClient implements ClientModInitializer {
     public static final String MOD_ID = "invisiblescout";
 
@@ -62,20 +65,72 @@ public final class InvisibleScoutClient implements ClientModInitializer {
             return;
         }
 
-        int invisibleCount = 0;
+        List<String> invisiblePlayers = new ArrayList<>();
         for (PlayerEntity player : client.world.getPlayers()) {
             if (player != client.player && player.hasStatusEffect(StatusEffects.INVISIBILITY)) {
-                invisibleCount++;
+                invisiblePlayers.add(player.getName().getString());
             }
         }
 
-        String status = config.enabled ? "ВКЛ" : "ВЫКЛ";
-        String line = "Invisible Scout  |  " + status + "  |  невидимых: " + invisibleCount;
-        int textColor = config.enabled ? 0xFFE9FFF0 : 0xFFFFD6D6;
-        int width = client.textRenderer.getWidth(line);
+        int visibleNames = Math.min(invisiblePlayers.size(), 3);
+        boolean hasOverflow = invisiblePlayers.size() > visibleNames;
+        int rows = Math.max(1, visibleNames + (hasOverflow ? 1 : 0));
+        int panelX = 8;
+        int panelY = 8;
+        int panelWidth = 218;
+        int panelHeight = 51 + rows * 13;
 
-        context.fill(6, 6, 14 + width, 24, 0x990B1018);
-        context.fill(6, 6, 8, 24, 0xFF000000 | config.highlightColor);
-        context.drawTextWithShadow(client.textRenderer, Text.literal(line), 11, 11, textColor);
+        // Layered translucent surfaces create a lightweight glass-panel effect.
+        context.fill(panelX, panelY, panelX + panelWidth, panelY + panelHeight, 0xB80A111B);
+        context.fill(panelX + 1, panelY + 1, panelX + panelWidth - 1, panelY + panelHeight - 1, 0x351E3040);
+        context.fill(panelX, panelY, panelX + panelWidth, panelY + 1, 0x66FFFFFF);
+        context.fill(panelX, panelY, panelX + 2, panelY + panelHeight, 0xFF000000 | config.highlightColor);
+        context.fill(panelX + 2, panelY + 27, panelX + panelWidth - 7, panelY + 28, 0x35FFFFFF);
+        context.fill(panelX + 2, panelY + panelHeight - 1, panelX + panelWidth, panelY + panelHeight, 0x22FFFFFF);
+
+        int titleColor = 0xFFF0F5FA;
+        int mutedColor = 0xFFA9B8C8;
+        int accentColor = 0xFF75E6A2;
+        String title = "INVISIBLE SCOUT";
+        context.drawTextWithShadow(client.textRenderer, Text.literal(title), panelX + 10, panelY + 8, titleColor);
+
+        String status = config.enabled ? "АКТИВЕН" : "ВЫКЛ";
+        int statusWidth = client.textRenderer.getWidth(status);
+        int badgeX = panelX + panelWidth - statusWidth - 20;
+        int badgeColor = config.enabled ? 0x5537D987 : 0x55E06A6A;
+        int statusTextColor = config.enabled ? 0xFF8BF0B0 : 0xFFFFA0A0;
+        context.fill(badgeX - 5, panelY + 7, panelX + panelWidth - 9, panelY + 21, badgeColor);
+        context.drawTextWithShadow(client.textRenderer, Text.literal(status), badgeX, panelY + 10, statusTextColor);
+
+        String countLabel = "НЕВИДИМЫЕ ИГРОКИ";
+        context.drawText(client.textRenderer, Text.literal(countLabel), panelX + 10, panelY + 33, mutedColor, false);
+        String count = Integer.toString(invisiblePlayers.size());
+        int countWidth = client.textRenderer.getWidth(count);
+        context.drawTextWithShadow(client.textRenderer, Text.literal(count),
+                panelX + panelWidth - countWidth - 11, panelY + 31, accentColor);
+
+        int rowY = panelY + 51;
+        if (invisiblePlayers.isEmpty()) {
+            context.fill(panelX + 11, rowY + 4, panelX + 15, rowY + 8, 0xFF748494);
+            context.drawText(client.textRenderer, Text.literal("Поблизости никого нет"),
+                    panelX + 21, rowY + 1, mutedColor, false);
+        } else {
+            for (int i = 0; i < visibleNames; i++) {
+                String name = invisiblePlayers.get(i);
+                if (name.length() > 24) {
+                    name = name.substring(0, 21) + "...";
+                }
+                int lineY = rowY + i * 13;
+                context.fill(panelX + 11, lineY + 4, panelX + 15, lineY + 8, accentColor);
+                context.drawText(client.textRenderer, Text.literal(name),
+                        panelX + 21, lineY + 1, 0xFFE2EAF2, false);
+            }
+            if (hasOverflow) {
+                int lineY = rowY + visibleNames * 13;
+                String more = "+ " + (invisiblePlayers.size() - visibleNames) + " ещё";
+                context.drawText(client.textRenderer, Text.literal(more),
+                        panelX + 21, lineY + 1, mutedColor, false);
+            }
+        }
     }
 }
