@@ -1,6 +1,7 @@
 package dev.kovi.invisiblescout.mixin;
 
 import dev.kovi.invisiblescout.config.ModConfig;
+import dev.kovi.invisiblescout.render.TrackedPlayerRenderState;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
