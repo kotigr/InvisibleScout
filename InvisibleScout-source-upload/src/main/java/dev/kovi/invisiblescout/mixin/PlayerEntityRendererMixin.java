@@ -19,11 +19,13 @@ public abstract class PlayerEntityRendererMixin {
     private void invisiblescout$updateRenderState(PlayerLikeEntity entity, PlayerEntityRenderState state, float tickProgress, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
         ModConfig config = ModConfig.INSTANCE;
+        boolean localPlayer = entity == client.player;
         boolean target = config.enabled
-                && entity != client.player
                 && entity.hasStatusEffect(StatusEffects.INVISIBILITY);
 
-        ((TrackedPlayerRenderState) state).invisiblescout$setTracked(target);
+        TrackedPlayerRenderState trackedState = (TrackedPlayerRenderState) state;
+        trackedState.invisiblescout$setTracked(target);
+        trackedState.invisiblescout$setLocalPlayer(localPlayer);
 
         if (!target) {
             return;
