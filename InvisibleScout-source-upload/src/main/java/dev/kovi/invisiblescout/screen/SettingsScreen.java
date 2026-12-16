@@ -31,7 +31,9 @@ public final class SettingsScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        renderBackground(context, mouseX, mouseY, delta);
+        // Avoid Minecraft's blurred screen background: Lunar Client applies an incompatible blur pass here.
+        // A simple dim overlay keeps the settings readable without triggering post-processing.
+        context.fill(0, 0, this.width, this.height, 0x99000000);
         updateAnimations(mouseX, mouseY);
 
         int x = left();
